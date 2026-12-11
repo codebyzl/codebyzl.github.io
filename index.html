@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>朱亮 (@codebyzl) — Java 后端开发与 LLM 推理优化</title>
+  <!-- 引入 Inter 与 JetBrains Mono 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans SC', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Noto Sans SC', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          },
+          colors: {
+            canvas: {
+              light: '#f7f6f2',
+              dark: '#0d0d0c'
+            },
+            surface: {
+              light: '#ffffff',
+              dark: '#141413'
+            },
+            subtle: {
+              light: '#f1f0eb',
+              dark: '#1c1c1a'
+            },
+            line: {
+              light: '#e5e3dc',
+              dark: '#232321'
+            }
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.2s ease-out forwards'
+          },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(5px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Compact two-position theme switch used in the mobile/top navigation. */
+    .theme-segment { color: #7b8580; cursor: pointer; }
+    html:not(.dark) .theme-segment-light {
+      color: #07865d;
+      background: #dff6eb;
+      box-shadow: 0 1px 3px rgba(16, 90, 62, .14);
+    }
+    html:not(.dark) .theme-segment-dark { color: #7b8580; }
+    html.dark .theme-segment-light { color: #9ca7a0; }
+    html.dark .theme-segment-dark {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, .18);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    }
+    .theme-segment:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+
+    /* Terminal typography: JetBrains Mono for Latin, Noto Sans SC for Chinese. */
+    #terminal-output {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+      font-variant-ligatures: none;
+      letter-spacing: 0.005em;
+      font-feature-settings: "ss02" 1, "cv02" 1;
+    }
+    #terminal-output pre {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+      letter-spacing: 0;
+    }
+    #terminal-output button {
+      font-family: 'JetBrains Mono', 'Noto Sans SC', ui-monospace, monospace;
+      letter-spacing: 0.01em;
+    }
+
+    /* Terminal: make the entire interactive terminal follow the active theme. */
+    html:not(.dark) .terminal-shell {
+      background: #ffffff !important;
+      color: #262b29 !important;
+      border-color: #d9ded9 !important;
+      box-shadow: 0 8px 28px rgba(25, 45, 35, 0.06);
+    }
+    html:not(.dark) .terminal-shell > .flex.items-center.justify-between {
+      background: #f1f3f0 !important;
+      border-color: #e1e5e0 !important;
+    }
+    html:not(.dark) .terminal-shell #terminal-output {
+      background: #ffffff !important;
+      color: #262b29 !important;
+    }
+    html:not(.dark) .terminal-shell .no-print.border-t {
+      background: #f5f6f3 !important;
+      border-color: #e1e5e0 !important;
+    }
+    html:not(.dark) .terminal-shell #terminal-form {
+      background: #f1f3f0 !important;
+      border-color: #e1e5e0 !important;
+    }
+    html:not(.dark) .terminal-shell #terminal-input {
+      color: #202824 !important;
+    }
+    html:not(.dark) .terminal-shell #terminal-input::placeholder {
+      color: #9aa39d !important;
+    }
+    html:not(.dark) .terminal-shell .text-neutral-100,
+    html:not(.dark) .terminal-shell .text-neutral-200,
+    html:not(.dark) .terminal-shell .text-neutral-300 {
+      color: #26312c !important;
+    }
+    html:not(.dark) .terminal-shell .text-neutral-400 {
+      color: #66716b !important;
+    }
+    html:not(.dark) .terminal-shell .text-neutral-500 {
+      color: #7b8580 !important;
+    }
+    html:not(.dark) .terminal-shell .text-neutral-700 {
+      color: #c2c9c3 !important;
+    }
+    html:not(.dark) .terminal-shell .bg-neutral-900,
+    html:not(.dark) .terminal-shell .bg-neutral-900\/70,
+    html:not(.dark) .terminal-shell .bg-neutral-800,
+    html:not(.dark) .terminal-shell .bg-neutral-800\/80 {
+      background: #f1f3f0 !important;
+    }
+    html:not(.dark) .terminal-shell .border-neutral-800,
+    html:not(.dark) .terminal-shell .border-neutral-800\/80,
+    html:not(.dark) .terminal-shell .border-neutral-700 {
+      border-color: #dfe4df !important;
+    }
+    html:not(.dark) .terminal-shell button {
+      color: #526159;
+    }
+    html:not(.dark) .terminal-shell button:hover {
+      color: #087f5b;
+      border-color: #8ac9ad;
+    }
+
+    body {
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      text-rendering: optimizeLegibility;
+    }
+
+    /* 克制的链接下划线 */
+    .inline-link {
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-thickness: 1px;
+      text-decoration-color: rgba(120, 120, 114, 0.4);
+      transition: text-decoration-color 0.16s ease, color 0.16s ease;
+    }
+    .inline-link:hover {
+      text-decoration-color: currentColor;
+    }
+
+    /* 左侧目录伸展横线指示器 */
+    .nav-item .nav-indicator {
+      width: 16px;
+      transition: width 0.2s ease, background-color 0.2s ease;
+    }
+    .nav-item.active .nav-indicator,
+    .nav-item:hover .nav-indicator {
+      width: 32px;
+    }
+
+    /* 架构蓝图悬停虚线流动（平时静止，悬停轻微激活） */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -14;
+      }
+    }
+    .blueprint-card:hover .flow-line {
+      animation: dashFlow 1.3s linear infinite;
+    }
+
+    /* 细腻滚动条 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(128, 128, 120, 0.28);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(128, 128, 120, 0.5);
+    }
+
+    /* 打印 / 导出 PDF 友好样式 */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #111 !important; }
+      aside { position: static !important; height: auto !important; max-height: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-canvas-light text-neutral-900 dark:bg-canvas-dark dark:text-neutral-200 font-sans antialiased selection:bg-neutral-900 selection:text-white dark:selection:bg-neutral-200 dark:selection:text-neutral-950 transition-colors duration-200 min-h-screen">
+
+  <!-- 顶部极细阅读进度条 -->
+  <div id="scroll-progress" class="no-print fixed top-0 left-0 z-50 h-[2px] bg-neutral-900 dark:bg-neutral-200 transition-all duration-150" style="width: 0%;"></div>
+
+  <!-- 移动端顶部精简栏（桌面端隐藏，由左侧固定栏接管） -->
+  <header class="no-print lg:hidden sticky top-0 z-30 border-b border-line-light dark:border-line-dark bg-canvas-light/90 dark:bg-canvas-dark/90 backdrop-blur-md">
+    <div class="mx-auto max-w-3xl px-5 h-14 flex items-center justify-between gap-3">
+      <a href="#overview" class="flex items-baseline gap-2 font-medium tracking-tight text-neutral-900 dark:text-neutral-100">
+        <span>朱亮</span>
+        <span class="font-mono text-xs font-normal text-neutral-500">@codebyzl</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openCmdPalette()" class="inline-flex items-center gap-1 rounded-md border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark px-2.5 py-1.5 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+          <span>导航</span>
+          <span class="text-neutral-400 dark:text-neutral-600">⌘K</span>
+        </button>
+        <div class="inline-flex h-9 w-[88px] items-center rounded-full border border-emerald-300/80 bg-white/85 p-1 shadow-sm dark:border-emerald-500/35 dark:bg-neutral-900/85" role="group" aria-label="主题切换">
+          <button type="button" data-theme-set="light" aria-label="浅色模式" title="浅色模式" class="theme-segment theme-segment-light inline-flex h-7 flex-1 items-center justify-center rounded-full transition-all">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><path d="M12 1.8v2.1m0 16.2v2.1M1.8 12h2.1m16.2 0h2.1M4.8 4.8l1.5 1.5m11.4 11.4 1.5 1.5m0-14.4-1.5 1.5M6.3 17.7l-1.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button type="button" data-theme-set="dark" aria-label="深色模式" title="深色模式" class="theme-segment theme-segment-dark inline-flex h-7 flex-1 items-center justify-center rounded-full transition-all">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M20.2 15.1A8.6 8.6 0 018.9 3.8 8.7 8.7 0 1020.2 15.1z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主体双栏布局：左侧固定个人名片与导航轨 + 右侧结构化工程内容 -->
+  <div class="mx-auto max-w-[1160px] px-5 sm:px-8 lg:px-10">
+    <div class="lg:flex lg:justify-between lg:gap-14">
+
+      <!-- ================================================================== -->
+      <!-- 左侧固定栏（桌面端 Sticky 吸顶：个人身份、目录、外链、⌘K 与主题切换） -->
+      <!-- ================================================================== -->
+      <aside class="lg:sticky lg:top-0 lg:flex lg:max-h-screen lg:w-[300px] lg:shrink-0 lg:flex-col lg:justify-between pt-10 pb-8 lg:py-14">
+        <div class="space-y-8">
+          <!-- 个人身份名片（由 PROFILE_DATA 渲染） -->
+          <div id="sidebar-profile" class="space-y-4"></div>
+
+          <!-- 桌面端滚动跟随目录（Scroll-Spy） -->
+          <nav id="desktop-nav" class="no-print hidden lg:block space-y-1.5 pt-1" aria-label="页面导航">
+            <a href="#overview" data-section="overview" class="nav-item active group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-950 dark:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-900 dark:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">01</span>
+              <span>概览与终端</span>
+            </a>
+            <a href="#projects" data-section="projects" class="nav-item group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-900 dark:group-hover:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">02</span>
+              <span>核心项目</span>
+            </a>
+            <a href="#research" data-section="research" class="nav-item group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-900 dark:group-hover:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">03</span>
+              <span>科研成果</span>
+            </a>
+            <a href="#activity" data-section="activity" class="nav-item group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-900 dark:group-hover:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">04</span>
+              <span>动态与技术栈</span>
+            </a>
+            <a href="#background" data-section="background" class="nav-item group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-900 dark:group-hover:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">05</span>
+              <span>教育与荣誉</span>
+            </a>
+            <a href="#contact" data-section="contact" class="nav-item group flex items-center gap-3 py-1.5 text-xs font-medium text-neutral-500 dark:text-neutral-400 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+              <span class="nav-indicator h-[1px] bg-neutral-300 dark:bg-neutral-700 group-hover:bg-neutral-900 dark:group-hover:bg-neutral-100"></span>
+              <span class="font-mono text-[11px] text-neutral-400 dark:text-neutral-500">06</span>
+              <span>联系与留言</span>
+            </a>
+          </nav>
+        </div>
+
+        <!-- 左侧底部：外链、一键复制、⌘K 快捷面板与明暗主题切换 -->
+        <div class="mt-8 lg:mt-0 pt-5 border-t border-line-light dark:border-line-dark space-y-3.5">
+          <div id="sidebar-links" class="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-600 dark:text-neutral-400"></div>
+
+          <div class="no-print hidden lg:flex items-center justify-between gap-2">
+            <button type="button" onclick="openCmdPalette()" class="flex-1 inline-flex items-center justify-between rounded-lg border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark px-3 py-2 text-xs text-neutral-500 dark:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">
+              <span>快捷命令面板…</span>
+              <kbd class="font-mono text-[10px] rounded border border-line-light dark:border-line-dark px-1.5 py-0.5 text-neutral-400">⌘K</kbd>
+            </button>
+            <button type="button" data-theme-toggle aria-label="切换明暗主题" title="切换明暗主题" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark text-neutral-600 dark:text-neutral-300 hover:border-neutral-400 dark:hover:border-neutral-600 transition-colors">
+              <svg class="icon-sun hidden h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5m0 15V21m9-9h-1.5M4.5 12H3m15.364 6.364l-1.06-1.06M6.697 6.697l-1.06-1.06m12.727 0l-1.06 1.06M6.697 17.303l-1.06 1.06M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>
+              <svg class="icon-moon h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- ================================================================== -->
+      <!-- 右侧结构化内容区（保留终端、SVG 架构图与弹窗、技术栈筛选、真实热力图） -->
+      <!-- ================================================================== -->
+      <main class="flex-1 min-w-0 py-6 lg:py-12 space-y-12 lg:space-y-14">
+
+        <!-- 01. 概览：可交互终端 + 核心数据指标 + 工作习惯 -->
+        <section id="overview" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">01</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">概览 / Overview</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+          </div>
+
+          <!-- 可交互极客终端（初始仅显示 neofetch，邮箱高亮且可一键复制） -->
+          <div class="terminal-shell group/term rounded-xl border border-neutral-300/90 dark:border-line-dark bg-[#111110] text-neutral-200 overflow-hidden shadow-sm">
+            <div class="flex items-center justify-between border-b border-neutral-800/90 bg-[#171716] px-4 py-2.5">
+              <div class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+              </div>
+              <span class="font-mono text-[11px] text-neutral-400">codebyzl@njupt — zsh</span>
+              <span class="flex items-center gap-1.5 font-mono text-[11px] text-neutral-500">
+                <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                ready
+              </span>
+            </div>
+
+            <div id="terminal-output" class="h-[232px] overflow-y-auto p-4 font-mono text-[13px] leading-[1.85] space-y-4"></div>
+
+            <div class="no-print border-t border-neutral-800/80 bg-[#151514] px-3 py-2 flex flex-wrap gap-1.5 font-mono text-[11px]">
+              <button type="button" onclick="runTerminalCommand('neofetch')" class="rounded border border-neutral-700 bg-neutral-800/80 px-2 py-0.5 text-neutral-200 hover:border-neutral-500 hover:text-white transition-colors">neofetch</button>
+              <button type="button" onclick="runTerminalCommand('research')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200 transition-colors">research</button>
+              <button type="button" onclick="runTerminalCommand('projects')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200 transition-colors">projects</button>
+              <button type="button" onclick="runTerminalCommand('skills')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200 transition-colors">skills</button>
+              <button type="button" onclick="runTerminalCommand('contact')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-400 hover:border-neutral-600 hover:text-neutral-200 transition-colors">contact</button>
+              <button type="button" onclick="runTerminalCommand('help')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-500 hover:border-neutral-600 hover:text-neutral-300 transition-colors">help</button>
+              <button type="button" onclick="runTerminalCommand('clear')" class="rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 text-neutral-500 hover:border-neutral-600 hover:text-neutral-300 transition-colors">clear</button>
+            </div>
+
+            <form id="terminal-form" class="no-print flex items-center gap-2 border-t border-neutral-800 bg-[#0d0d0c] px-4 py-2.5 font-mono text-xs">
+              <span class="text-emerald-400/90 shrink-0">codebyzl@njupt:~$</span>
+              <input id="terminal-input" type="text" autocomplete="off" spellcheck="false" placeholder="输入命令，如 projects / research / skills / help" class="w-full bg-transparent text-neutral-100 placeholder-neutral-600 focus:outline-none" />
+            </form>
+          </div>
+</section>
+
+        <!-- 02. 核心项目（内嵌 SVG 架构蓝图 + 精炼要点 + 完整拆解弹窗） -->
+        <section id="projects" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">02</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">核心项目 / Projects</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+            <a href="https://github.com/codebyzl" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-neutral-500 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors shrink-0">GitHub ↗</a>
+          </div>
+
+          <div id="projects-container" class="space-y-5"></div>
+        </section>
+
+        <!-- 03. 科研成果（CARDS：问题 → 真实比例对比图） -->
+        <section id="research" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">03</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">科研成果 / Research</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+          </div>
+
+          <div id="research-container"></div>
+        </section>
+
+        <!-- 04. 代码动态（真实 GitHub 贡献日历）与可筛选技术栈 -->
+        <section id="activity" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">04</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">动态与技术栈 / Activity &amp; Stack</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+          </div>
+
+          <!-- GitHub 热力图卡片（适配右侧栏宽，9px 格子完整铺开 53 周） -->
+          <div class="rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h3 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">GitHub 贡献日历</h3>
+                <span id="total-commits-label" class="font-mono text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">同步中…</span>
+              </div>
+              <div class="flex items-center gap-2.5 font-mono text-xs">
+                <div class="inline-flex items-center rounded-md border border-line-light dark:border-line-dark p-0.5 bg-canvas-light dark:bg-canvas-dark">
+                  <button type="button" data-range="2026" class="heatmap-range-btn rounded px-2 py-0.5 text-[11px] transition-colors">2026</button>
+                  <button type="button" data-range="last" class="heatmap-range-btn rounded px-2 py-0.5 text-[11px] transition-colors">近一年</button>
+                  <button type="button" data-range="2025" class="heatmap-range-btn rounded px-2 py-0.5 text-[11px] transition-colors">2025</button>
+                </div>
+                <a href="https://github.com/codebyzl" target="_blank" rel="noopener noreferrer" class="inline-link text-neutral-600 dark:text-neutral-300">@codebyzl ↗</a>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto pb-1">
+              <div id="contribution-calendar-wrapper" class="inline-flex flex-col min-h-[100px] justify-center">
+                <div id="contribution-months" class="ml-7 mb-1.5 hidden font-mono text-[10px] text-neutral-400 dark:text-neutral-500"></div>
+                <div class="flex items-start gap-2">
+                  <div id="contribution-weekdays" class="hidden grid-rows-7 gap-[3px] font-mono text-[10px] leading-[9px] text-neutral-400 dark:text-neutral-500 select-none w-5">
+                    <span class="h-[9px]"></span>
+                    <span class="h-[9px] flex items-center">Mon</span>
+                    <span class="h-[9px]"></span>
+                    <span class="h-[9px] flex items-center">Wed</span>
+                    <span class="h-[9px]"></span>
+                    <span class="h-[9px] flex items-center">Fri</span>
+                    <span class="h-[9px]"></span>
+                  </div>
+                  <div id="contribution-grid" class="inline-grid grid-rows-7 grid-flow-col gap-[3px] min-h-[82px] items-center">
+                    <span class="row-span-7 font-mono text-xs text-neutral-400 py-5">正在拉取 GitHub 提交记录…</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-line-light/70 dark:border-line-dark/70 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+              <span id="heatmap-hover-info">悬停格子查看每日提交详情</span>
+              <div class="flex items-center gap-1">
+                <span>Less</span>
+                <span class="h-[9px] w-[9px] rounded-[2px] bg-neutral-200/80 dark:bg-[#1e1e1c]"></span>
+                <span class="h-[9px] w-[9px] rounded-[2px] bg-[#9be9a8] dark:bg-[#0e4429]"></span>
+                <span class="h-[9px] w-[9px] rounded-[2px] bg-[#40c463] dark:bg-[#006d32]"></span>
+                <span class="h-[9px] w-[9px] rounded-[2px] bg-[#30a14e] dark:bg-[#26a641]"></span>
+                <span class="h-[9px] w-[9px] rounded-[2px] bg-[#216e39] dark:bg-[#39d353]"></span>
+                <span>More</span>
+              </div>
+            </div>
+
+            <div id="heatmap-tooltip" class="pointer-events-none fixed z-50 hidden -translate-x-1/2 -translate-y-full rounded bg-neutral-900 dark:bg-neutral-100 px-2.5 py-1 font-mono text-[11px] text-neutral-100 dark:text-neutral-900 shadow-lg whitespace-nowrap"></div>
+          </div>
+
+          <!-- Tech Stack：核心方向 + 分领域技术矩阵 -->
+          <div class="space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h3 class="text-base font-medium tracking-tight text-neutral-950 dark:text-neutral-100">核心技术栈 / Tech Stack</h3>
+                <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-400 dark:text-neutral-500">Backend · Distributed Systems · LLM · Engineering</p>
+              </div>
+              <span class="font-mono text-[10px] tracking-wider text-neutral-400 dark:text-neutral-500">15 TECHNOLOGIES</span>
+            </div>
+            <div id="stack-grid" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- 05. 教育经历与荣誉 -->
+        <section id="background" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">05</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">教育与荣誉 / Education</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+          </div>
+
+          <div id="education-timeline" class="relative pl-5 border-l border-line-light dark:border-line-dark space-y-6"></div>
+
+          <div id="honors-list" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"></div>
+        </section>
+
+        <!-- 06. 联系与留言（真实 Web3Forms 邮件转发） -->
+        <section id="contact" class="scroll-mt-20 lg:scroll-mt-14 space-y-5">
+          <div class="flex items-center gap-3">
+            <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500">06</span>
+            <h2 class="text-xs font-medium uppercase tracking-widest text-neutral-500 dark:text-neutral-400">联系与留言 / Contact</h2>
+            <span class="h-[1px] flex-1 bg-line-light dark:bg-line-dark"></span>
+          </div>
+
+          <div class="rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark p-5 sm:p-6 space-y-5">
+            <div class="pb-4 border-b border-line-light dark:border-line-dark">
+              <h3 class="text-base font-medium text-neutral-900 dark:text-neutral-100">联系或留言</h3>
+            </div>
+
+            <form id="contact-form" class="space-y-4">
+              <input id="contact-botcheck" name="botcheck" type="checkbox" class="hidden" style="display: none;" tabindex="-1" autocomplete="off" />
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="contact-name" class="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1.5">称呼</label>
+                  <input id="contact-name" name="name" type="text" required placeholder="面试官 / 开发者" class="w-full rounded-lg border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark/60 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600 focus:border-neutral-900 dark:focus:border-neutral-400 focus:outline-none transition-colors" />
+                </div>
+                <div>
+                  <label for="contact-email" class="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1.5">邮箱</label>
+                  <input id="contact-email" name="email" type="email" required placeholder="name@company.com" class="w-full rounded-lg border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark/60 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600 focus:border-neutral-900 dark:focus:border-neutral-400 focus:outline-none transition-colors" />
+                </div>
+              </div>
+
+              <div>
+                <label for="contact-message" class="block text-xs font-medium text-neutral-600 dark:text-neutral-400 mb-1.5">留言内容</label>
+                <textarea id="contact-message" name="message" rows="3" required placeholder="实习岗位、项目交流或约面试均可直接留言…" class="w-full rounded-lg border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark/60 px-3.5 py-2.5 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-600 focus:border-neutral-900 dark:focus:border-neutral-400 focus:outline-none transition-colors resize-y"></textarea>
+              </div>
+
+              <div class="pt-1">
+                <button id="contact-submit-btn" type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 px-5 py-2.5 text-sm font-medium text-white dark:text-neutral-950 hover:opacity-85 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity">
+                  <span id="contact-submit-text">发送留言</span>
+                  <span id="contact-submit-spinner" class="hidden h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent animate-spin"></span>
+                </button>
+              </div>
+
+              <div id="contact-form-status" class="hidden rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed"></div>
+            </form>
+          </div>
+        </section>
+
+        <!-- 极简页脚 -->
+        <footer class="pt-6 border-t border-line-light dark:border-line-dark flex flex-wrap items-center justify-between gap-3 font-mono text-xs text-neutral-400 dark:text-neutral-500">
+          <span>© 2026 朱亮 (@codebyzl) · Nanjing</span>
+          <div class="no-print flex items-center gap-4">
+            <a href="#overview" class="hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors">回到顶部 ↑</a>
+          </div>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- 项目完整架构拆解弹窗（Modal） -->
+  <div id="project-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-[2px]" role="dialog" aria-modal="true" aria-label="项目架构拆解">
+    <div class="relative w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark p-6 sm:p-8 shadow-2xl animate-fade-in">
+      <button id="modal-close-btn" type="button" aria-label="关闭弹窗" class="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-md border border-line-light dark:border-line-dark text-neutral-500 hover:bg-subtle-light dark:hover:bg-subtle-dark hover:text-neutral-900 dark:hover:text-white transition-colors">
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+      <div id="modal-content" class="space-y-6"></div>
+    </div>
+  </div>
+
+  <!-- ⌘K 快捷命令面板 -->
+  <div id="cmd-palette" class="no-print fixed inset-0 z-50 hidden items-start justify-center bg-black/50 backdrop-blur-[2px] px-4 pt-[14vh]" role="dialog" aria-modal="true" aria-label="快捷命令面板">
+    <div class="w-full max-w-lg overflow-hidden rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark shadow-2xl animate-fade-in">
+      <div class="flex items-center gap-2.5 border-b border-line-light dark:border-line-dark px-4 py-3">
+        <svg class="h-4 w-4 text-neutral-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" /></svg>
+        <input id="cmd-input" type="text" placeholder="搜索模块、项目架构或快捷操作…" class="w-full bg-transparent text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 focus:outline-none" autocomplete="off" />
+        <kbd class="font-mono text-[10px] rounded border border-line-light dark:border-line-dark px-1.5 py-0.5 text-neutral-400">ESC</kbd>
+      </div>
+      <div id="cmd-list" class="max-h-72 overflow-y-auto p-2 space-y-0.5"></div>
+      <div class="flex items-center justify-between border-t border-line-light dark:border-line-dark px-4 py-2 font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+        <span>↑↓ 选择 · Enter 执行</span>
+        <span>⌘K / Ctrl+K 呼出</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局轻提示容器 -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 个人内容配置中心（PROFILE_DATA）
+     * 数据与视图分离：后续维护文案、项目、技能与表单 Key 只需修改此处。
+     * ============================================================================
+     */
+    const PROFILE_DATA = {
+      basic: {
+        name: '朱亮',
+        githubHandle: 'codebyzl',
+        role: '南京邮电大学 · 计算机技术硕士',
+        focusTags: ['Java Backend', 'Agent Development', 'LLM Inference'],
+        statusBadge: '求职中 · Java 后端开发',
+        bio: '专注 Java 后端与 AI 应用开发，研究方向涵盖高并发实时通信、分布式数据一致性、Agent 工作流与大模型推理优化。注重系统设计、工程实现与性能验证，致力于构建稳定、高效的智能应用系统。',
+        email: '1678922466@qq.com',
+        phone: '18202161631',
+        github: 'https://github.com/codebyzl',
+        location: '南京 · 南京邮电大学'
+      },
+
+      contactForm: {
+        web3formsAccessKey: '1fb6fe23-00ed-4acd-8d21-8e1780ee2d41',
+        formspreeEndpoint: ''
+      },
+projects: [
+        {
+          id: 'nexus-chat',
+          blueprintType: 'chat',
+          title: 'NexusChat 即时通信平台',
+          roleBadge: '个人项目 · 后端开发',
+          summary: 'NexusAI 的消息服务与实时网关，支持私聊、小群聊天、安全附件传输与断线恢复。',
+          keyPoints: [
+            'Reactor Netty 网关：WebSocket 鉴权、心跳、有界发送队列与 Redis 跨节点路由',
+            '可靠投递：行锁序号、UUID 幂等、Outbox 同事务 + SKIP LOCKED 异步投递 Kafka',
+            '安全治理：MinIO 预签名直传校验、Token 轮换重放检测与邮箱/IP 双维度限流'
+          ],
+          techStack: ['Java 21', 'Spring Boot', 'Netty', 'MySQL', 'Redis', 'Kafka', 'MinIO'],
+          details: [
+            {
+              title: '实时通信与断线恢复',
+              desc: 'Reactor Netty 实现 WebSocket 鉴权、心跳与有界发送队列；Redis 在线路由支持跨节点推送，按会话序号增量补拉去重，区分消息送达 ACK 与账号已读进度。'
+            },
+            {
+              title: '并发一致性与可靠投递',
+              desc: '会话行锁分配单调序号，结合请求 UUID 与唯一约束保幂等；消息与 Outbox 同事务提交，SKIP LOCKED 并发领取任务经 Kafka 投递，配合租约恢复与退避重试。'
+            },
+            {
+              title: '文件与附件安全传输',
+              desc: '基于 MinIO 私有版本桶预签名直传，校验文件大小、类型与 SHA-256；附件绑定随消息事务提交，按会话成员权限签发限时下载链接。'
+            },
+            {
+              title: '鉴权体系与双维度限流',
+              desc: '实现 JWT/Session 鉴权、Refresh Token 轮换与重放检测；Redis 实现邮箱与客户端 IP 双维度失败限流、验证码频控原子消费，并校验好友与群成员权限。'
+            }
+          ]
+        },
+        {
+          id: 'nexus-agent',
+          blueprintType: 'agent',
+          title: 'NexusAgent',
+          roleBadge: '个人项目 · Agent 开发',
+          summary: 'NexusAI 的 AI 模块，实现 SSE 流式多轮对话、私有知识库问答（RAG）与工作区只读分析。',
+          keyPoints: [
+            '流式治理：SSE 增量输出 + 请求 UUID/状态机/租约，断线可查防重复调用',
+            '工具循环：借鉴 Pi 模型—工具循环，授权目录查找、搜索、分段读并展示轨迹',
+            '私有 RAG：多格式切块向量化、账号隔离余弦检索，校验引用来源与 24h 配额'
+          ],
+          techStack: ['Java 21', 'Spring Boot', 'Spring AI', 'MySQL', 'SSE', 'PDFBox'],
+          details: [
+            {
+              title: '流式交互与防重治理',
+              desc: '实现 SSE 增量输出，通过请求 UUID、状态机与租约管理推理生命周期；断线重连后可查询原请求状态，避免自动重试引发重复调用。'
+            },
+            {
+              title: 'Agent 工具循环与上下文预算',
+              desc: '借鉴 Pi 的模型—工具循环，支持在授权目录内查找文件、搜索文本和分段读取并展示工具轨迹；多轮对话按字符与字节预算保留近期完整问答。'
+            },
+            {
+              title: '私有知识库（RAG）',
+              desc: '支持 TXT、Markdown 与小型文本 PDF 导入、切块与向量化；按账号隔离文档后执行余弦检索，并校验模型回答引用是否来自本次召回。'
+            },
+            {
+              title: '并发控制与配额限流',
+              desc: '使用固定线程池与零排队策略控制流式请求并发，防止慢推理拖垮服务线程，并限制单个账号 24 小时内的模型调用尝试次数。'
+            }
+          ]
+        }
+      ],
+
+      research: {
+        badge: '论文 · LLM Inference',
+        direction: 'LLM 推理调度',
+        title: 'CARDS: Completion-Risk-Aware Scheduling for LLM Decoding',
+        summary: '针对 LLM 解码阶段完成风险不可控导致的显存抖动与尾延迟飙升问题，在 vLLM 中实现风险感知准入调度（Completion-Risk-Aware Admission）。单卡 7B 模型中高负载对照实验结果：',
+        tags: ['vLLM', 'LLM Decoding', '风险感知准入', '系统调度'],
+        comparisons: [
+          {
+            label: '输出 Token 吞吐',
+            delta: '+11.3%',
+            baselineLabel: '原生 vLLM',
+            baselineVal: '1.000×',
+            cardsLabel: 'CARDS',
+            cardsVal: '1.113×',
+            baselinePct: 89.85,
+            cardsPct: 100
+          },
+          {
+            label: 'P99 TPOT 尾延迟（越低越好）',
+            delta: '-49.5%',
+            baselineLabel: '原生 vLLM',
+            baselineVal: '100.0%',
+            cardsLabel: 'CARDS',
+            cardsVal: '50.5%',
+            baselinePct: 100,
+            cardsPct: 50.5
+          }
+        ]
+      },
+
+      skills: [
+        { name: 'Java 21', category: 'backend', catLabel: '后端开发', code: 'JVM', desc: '集合框架 · 并发编程' },
+        { name: 'Spring 生态', category: 'backend', catLabel: '后端开发', code: 'SPR', desc: 'Boot · Security · Gateway' },
+        { name: 'Reactor Netty', category: 'backend', catLabel: '后端开发', code: 'NET', desc: 'WebFlux · WebSocket' },
+        { name: 'MySQL', category: 'data', catLabel: '数据与中间件', code: 'SQL', desc: '事务 · 行锁 · 索引优化' },
+        { name: 'Redis', category: 'data', catLabel: '数据与中间件', code: 'RDS', desc: '缓存 · 在线状态 · 限流' },
+        { name: 'Kafka', category: 'data', catLabel: '数据与中间件', code: 'KFK', desc: '消息队列 · Outbox' },
+        { name: 'MinIO', category: 'data', catLabel: '数据与中间件', code: 'S3', desc: '对象存储 · 预签名上传' },
+        { name: 'vLLM', category: 'ai', catLabel: 'AI 与大模型', code: 'LLM', desc: '推理调度 · 性能优化' },
+        { name: 'Spring AI', category: 'ai', catLabel: 'AI 与大模型', code: 'SAI', desc: '模型接入 · SSE' },
+        { name: 'RAG', category: 'ai', catLabel: 'AI 与大模型', code: 'RAG', desc: '向量检索 · 知识增强' },
+        { name: 'Agent', category: 'ai', catLabel: 'AI 与大模型', code: 'AGT', desc: '工具调用 · 工作流' },
+        { name: 'Docker', category: 'engineering', catLabel: '工程与前端', code: 'DKR', desc: '容器部署' },
+        { name: 'Linux', category: 'engineering', catLabel: '工程与前端', code: 'LNX', desc: '运维 · 日志排查' },
+        { name: 'Git & JUnit', category: 'engineering', catLabel: '工程与前端', code: 'GIT', desc: '协作 · 单元测试' },
+        { name: 'Vue 3 / TypeScript', category: 'engineering', catLabel: '工程与前端', code: 'VUE', desc: '组件开发 · 前后端联调' }
+      ],
+
+      education: [
+        {
+          period: '2025.09 — 至今',
+          school: '南京邮电大学',
+          degree: '计算机技术 · 硕士',
+          details: '研究方向为大语言模型推理优化与系统调度，代表工作 CARDS（vLLM 风险感知准入）。'
+        },
+        {
+          period: '2021.09 — 2025.06',
+          school: '江苏海洋大学',
+          degree: '软件工程 · 本科',
+          details: '专业排名 1 / 120 · GPA 4.65 / 5.0 · CET-6。'
+        }
+      ],
+
+      honors: [
+        { title: '国赛二等奖', desc: '中国大学生计算机设计大赛' },
+        { title: '中国区决赛 Top 9', desc: '微软创新杯（Imagine Cup）' },
+        { title: '多项软件著作权', desc: '自主研发系统成果登记' }
+      ]
+    };
+
+    // ============================================================================
+    // 基础工具函数（HTML 转义、Toast 提示、iframe 兼容复制）
+    // ============================================================================
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto flex items-center gap-2 rounded-lg border border-line-light dark:border-line-dark bg-surface-light/95 dark:bg-surface-dark/95 px-3.5 py-2 text-xs text-neutral-800 dark:text-neutral-200 shadow-lg backdrop-blur-md animate-fade-in';
+      el.innerHTML = `<span class="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(4px)';
+        el.style.transition = 'all 0.2s ease';
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    function copyText(text, label = '内容') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast(ok ? `已复制${label}：${text}` : `请手动复制：${text}`);
+      } catch (_) {
+        showToast(`请手动复制：${text}`);
+      }
+    }
+
+    // ============================================================================
+    // 项目极简技术白皮书风格 SVG 架构图（适配深浅主题 + 悬停虚线流动）
+    // ============================================================================
+    function getProjectBlueprintSVG(type) {
+      if (type === 'chat') {
+        return `
+          <svg viewBox="0 0 640 156" class="w-full h-auto select-none text-neutral-700 dark:text-neutral-300" fill="none" role="img" aria-label="NexusChat 架构链路">
+            <defs>
+              <marker id="arrow-chat" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" class="fill-neutral-400 dark:fill-neutral-500" />
+              </marker>
+            </defs>
+            <!-- 连接线 -->
+            <line x1="112" y1="78" x2="162" y2="78" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-chat)" />
+            <line x1="302" y1="62" x2="356" y2="42" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-chat)" />
+            <line x1="302" y1="94" x2="356" y2="114" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-chat)" />
+            <line x1="484" y1="42" x2="520" y2="64" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-chat)" />
+            <line x1="484" y1="114" x2="520" y2="92" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-chat)" />
+
+            <!-- 节点 1 -->
+            <rect x="8" y="50" width="102" height="56" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+            <text x="59" y="74" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">WS Client</text>
+            <text x="59" y="91" text-anchor="middle" class="fill-neutral-500 font-mono text-[9.5px]">JWT · 心跳补拉</text>
+
+            <!-- 节点 2 -->
+            <rect x="166" y="44" width="134" height="68" rx="7" class="fill-subtle-light dark:fill-subtle-dark stroke-neutral-900 dark:stroke-neutral-300" stroke-width="1.4" />
+            <text x="233" y="70" text-anchor="middle" class="fill-neutral-950 dark:fill-white font-mono text-[11.5px] font-semibold">Reactor Netty</text>
+            <text x="233" y="86" text-anchor="middle" class="fill-neutral-600 dark:fill-neutral-300 font-mono text-[9.5px]">有界队列 · 在线路由</text>
+            <text x="233" y="100" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">邮箱/IP 双维度限流</text>
+
+            <!-- 节点 3A -->
+            <rect x="360" y="16" width="122" height="50" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+            <text x="421" y="38" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">MySQL Outbox</text>
+            <text x="421" y="54" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">行锁 · SKIP LOCKED</text>
+
+            <!-- 节点 3B -->
+            <rect x="360" y="90" width="122" height="50" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+            <text x="421" y="112" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">Redis / MinIO</text>
+            <text x="421" y="128" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">跨节点推送 · 预签名</text>
+
+            <!-- 节点 4 -->
+            <rect x="524" y="50" width="108" height="56" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.2" />
+            <text x="578" y="74" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">Kafka Bus</text>
+            <text x="578" y="91" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">异步投递 · 租约重试</text>
+          </svg>
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 640 156" class="w-full h-auto select-none text-neutral-700 dark:text-neutral-300" fill="none" role="img" aria-label="NexusAgent 架构链路">
+          <defs>
+            <marker id="arrow-agent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" class="fill-neutral-400 dark:fill-neutral-500" />
+            </marker>
+          </defs>
+          <!-- 连接线 -->
+          <line x1="112" y1="78" x2="162" y2="78" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-agent)" />
+          <line x1="302" y1="62" x2="356" y2="42" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-agent)" />
+          <line x1="302" y1="94" x2="356" y2="114" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-agent)" />
+          <line x1="484" y1="42" x2="520" y2="64" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-agent)" />
+          <line x1="484" y1="114" x2="520" y2="92" class="flow-line stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#arrow-agent)" />
+
+          <!-- 节点 1 -->
+          <rect x="8" y="50" width="102" height="56" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+          <text x="59" y="74" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">SSE Client</text>
+          <text x="59" y="91" text-anchor="middle" class="fill-neutral-500 font-mono text-[9.5px]">增量输出 · 断线续查</text>
+
+          <!-- 节点 2 -->
+          <rect x="166" y="44" width="134" height="68" rx="7" class="fill-subtle-light dark:fill-subtle-dark stroke-neutral-900 dark:stroke-neutral-300" stroke-width="1.4" />
+          <text x="233" y="70" text-anchor="middle" class="fill-neutral-950 dark:fill-white font-mono text-[11.5px] font-semibold">Agent Loop</text>
+          <text x="233" y="86" text-anchor="middle" class="fill-neutral-600 dark:fill-neutral-300 font-mono text-[9.5px]">UUID 状态机 · 租约</text>
+          <text x="233" y="100" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">固定池 · 零排队治理</text>
+
+          <!-- 节点 3A -->
+          <rect x="360" y="16" width="122" height="50" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+          <text x="421" y="38" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">Workspace Tools</text>
+          <text x="421" y="54" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">目录检索 · 工具轨迹</text>
+
+          <!-- 节点 3B -->
+          <rect x="360" y="90" width="122" height="50" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-300 dark:stroke-neutral-700" stroke-width="1.2" />
+          <text x="421" y="112" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">Private RAG</text>
+          <text x="421" y="128" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">切块向量 · 引用校验</text>
+
+          <!-- 节点 4 -->
+          <rect x="524" y="50" width="108" height="56" rx="7" class="fill-surface-light dark:fill-surface-dark stroke-neutral-400 dark:stroke-neutral-600" stroke-width="1.2" />
+          <text x="578" y="74" text-anchor="middle" class="fill-neutral-900 dark:fill-neutral-100 font-mono text-[11px] font-semibold">Spring AI</text>
+          <text x="578" y="91" text-anchor="middle" class="fill-neutral-500 font-mono text-[9px]">预算裁剪 · 24h配额</text>
+        </svg>
+      `;
+    }
+
+    // ============================================================================
+    // 页面主内容渲染（左侧固定栏 + 右侧结构化区块）
+    // ============================================================================
+    function renderPageFromData() {
+      const { basic, projects, research, education, honors } = PROFILE_DATA;
+
+      // 1. 左侧固定栏：个人名片
+      const sidebarProfile = document.getElementById('sidebar-profile');
+      if (sidebarProfile) {
+        const focusMeta = basic.focusTags.map((t) => `<span>${escapeHtml(t)}</span>`).join('<span class="text-neutral-400 dark:text-neutral-600">·</span>');
+        sidebarProfile.innerHTML = `
+          <div class="inline-flex items-center gap-3 font-sans text-sm sm:text-[15px] font-medium text-neutral-700 dark:text-neutral-200">
+            <span class="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span class="absolute inline-flex h-full w-full rounded-full bg-emerald-500/30"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.55)]"></span>
+            </span>
+            <span>${escapeHtml(basic.statusBadge)}</span>
+          </div>
+
+          <div>
+            <h1 class="text-3xl sm:text-[34px] font-semibold tracking-tight text-neutral-950 dark:text-neutral-50 leading-tight">${escapeHtml(basic.name)}</h1>
+            <p class="mt-2 text-sm font-medium text-neutral-800 dark:text-neutral-200">${escapeHtml(basic.role)}</p>
+            <div class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-mono text-xs text-neutral-500 dark:text-neutral-400">
+              ${focusMeta}
+            </div>
+          </div>
+
+          <p class="text-[13.5px] leading-[1.78] text-neutral-600 dark:text-neutral-400 max-w-xs">
+            ${escapeHtml(basic.bio)}
+          </p>
+        `;
+      }
+
+      // 2. 左侧固定栏底部快捷外链
+      const sidebarLinks = document.getElementById('sidebar-links');
+      if (sidebarLinks) {
+        sidebarLinks.innerHTML = `
+          <a href="${escapeHtml(basic.github)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+            <svg class="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+            <span>GitHub</span>
+          </a>
+          <button type="button" onclick="copyText('${escapeHtml(basic.email)}', '邮箱')" class="inline-flex items-center gap-1.5 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6"/></svg>
+            <span>邮箱</span>
+          </button>
+          <button type="button" onclick="copyText('${escapeHtml(basic.phone)}', '手机号')" class="inline-flex items-center gap-1.5 hover:text-neutral-950 dark:hover:text-neutral-100 transition-colors">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.11.37 2.31.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.27.2 2.47.57 3.58a1 1 0 01-.25 1.02l-2.2 2.19z"/></svg>
+            <span>电话</span>
+          </button>
+        `;
+      }
+
+      // 5. 右侧 02：核心项目（SVG 架构蓝图 + 核心亮点 + 完整拆解弹窗）
+      const projectsEl = document.getElementById('projects-container');
+      if (projectsEl) {
+        projectsEl.innerHTML = projects.map((proj) => `
+          <article class="blueprint-card group rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark overflow-hidden hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors">
+            <!-- 顶部极简架构蓝图 -->
+            <div onclick="openProjectModal('${escapeHtml(proj.id)}')" class="cursor-pointer border-b border-line-light dark:border-line-dark bg-canvas-light/70 dark:bg-canvas-dark/70 px-4 sm:px-5 py-3.5">
+              <div class="flex items-center justify-between mb-1.5 font-mono text-[10px] text-neutral-400 dark:text-neutral-500">
+                <span class="uppercase tracking-wider">Architecture</span>
+                <span>${escapeHtml(proj.roleBadge)}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <div class="min-w-[500px]">
+                  ${getProjectBlueprintSVG(proj.blueprintType)}
+                </div>
+              </div>
+            </div>
+
+            <!-- 项目主体 -->
+            <div class="p-5 sm:p-6 space-y-4">
+              <div>
+                <h3 onclick="openProjectModal('${escapeHtml(proj.id)}')" class="cursor-pointer text-lg font-semibold tracking-tight text-neutral-950 dark:text-neutral-50 group-hover:underline underline-offset-4 decoration-neutral-400">${escapeHtml(proj.title)}</h3>
+                <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">${escapeHtml(proj.summary)}</p>
+              </div>
+
+              <ul class="space-y-2 text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-300">
+                ${proj.keyPoints.map((kp) => `
+                  <li class="flex items-start gap-2">
+                    <span class="mt-2 h-1 w-1 rounded-full bg-neutral-400 dark:bg-neutral-500 shrink-0"></span>
+                    <span>${escapeHtml(kp)}</span>
+                  </li>
+                `).join('')}
+              </ul>
+
+              <div class="pt-3 border-t border-line-light dark:border-line-dark flex flex-wrap items-center gap-3">
+                <div class="flex flex-wrap gap-1.5">
+                  ${proj.techStack.map((t) => `
+                    <span class="rounded border border-line-light dark:border-line-dark bg-canvas-light/70 dark:bg-canvas-dark/70 px-2 py-0.5 font-mono text-[11px] text-neutral-600 dark:text-neutral-400">${escapeHtml(t)}</span>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </article>
+        `).join('');
+      }
+
+      // 6. 右侧 03：科研论文（真实数学比例对比条）
+      const researchEl = document.getElementById('research-container');
+      if (researchEl) {
+        researchEl.innerHTML = `
+          <div class="rounded-xl border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-xs text-neutral-500 dark:text-neutral-400">
+              <span>${escapeHtml(research.badge)}</span>
+              <span>${escapeHtml(research.direction)}</span>
+            </div>
+
+            <div>
+              <h3 class="text-base sm:text-lg font-semibold leading-snug text-neutral-950 dark:text-neutral-50">${escapeHtml(research.title)}</h3>
+              <p class="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">${escapeHtml(research.summary)}</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              ${research.comparisons.map((c) => `
+                <div class="rounded-lg border border-line-light dark:border-line-dark bg-canvas-light/60 dark:bg-canvas-dark/60 p-4 space-y-3">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-xs font-medium text-neutral-700 dark:text-neutral-300">${escapeHtml(c.label)}</span>
+                    <span class="font-mono text-xs font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">${escapeHtml(c.delta)}</span>
+                  </div>
+                  <div class="space-y-2.5 font-mono text-[11px]">
+                    <div class="space-y-1">
+                      <div class="flex justify-between text-neutral-500">
+                        <span>${escapeHtml(c.baselineLabel)}</span>
+                        <span class="tabular-nums">${escapeHtml(c.baselineVal)}</span>
+                      </div>
+                      <div class="h-2 w-full rounded-sm bg-neutral-200/80 dark:bg-neutral-800 overflow-hidden">
+                        <div class="h-full rounded-sm bg-neutral-400 dark:bg-neutral-600" style="width: ${c.baselinePct}%"></div>
+                      </div>
+                    </div>
+                    <div class="space-y-1">
+                      <div class="flex justify-between text-neutral-900 dark:text-neutral-100 font-medium">
+                        <span>${escapeHtml(c.cardsLabel)}</span>
+                        <span class="tabular-nums">${escapeHtml(c.cardsVal)}</span>
+                      </div>
+                      <div class="h-2 w-full rounded-sm bg-neutral-200/80 dark:bg-neutral-800 overflow-hidden">
+                        <div class="h-full rounded-sm bg-emerald-600 dark:bg-emerald-500" style="width: ${c.cardsPct}%"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="pt-4 border-t border-line-light dark:border-line-dark flex flex-wrap items-center gap-2">
+              <div class="flex flex-wrap gap-1.5">
+                ${research.tags.map((t) => `
+                  <span class="rounded border border-line-light dark:border-line-dark bg-canvas-light/70 dark:bg-canvas-dark/70 px-2 py-0.5 font-mono text-[11px] text-neutral-600 dark:text-neutral-400">${escapeHtml(t)}</span>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 7. 右侧 04：技术方向概览 + 分领域技术矩阵
+      const skillsEl = document.getElementById('stack-grid');
+      if (skillsEl) {
+        const pillars = [
+          {
+            number: '01',
+            icon: '⌘',
+            label: '核心方向',
+            title: 'Java 后端与分布式',
+            desc: '高并发 · 实时通信 · 数据一致性',
+            tone: 'from-[#0b241b] to-[#101713]',
+            glow: 'bg-emerald-400/15'
+          },
+          {
+            number: '02',
+            icon: '✦',
+            label: 'AI 方向',
+            title: 'LLM 应用与 Agent',
+            desc: 'RAG · 工具调用 · 推理调度',
+            tone: 'from-[#101f19] to-[#111513]',
+            glow: 'bg-emerald-400/10'
+          },
+          {
+            number: '03',
+            icon: '◇',
+            label: '工程实践',
+            title: '系统与工程效率',
+            desc: '部署运维 · 自动化测试 · 工程协作',
+            tone: 'from-[#151d19] to-[#111412]',
+            glow: 'bg-teal-400/10'
+          }
+        ];
+
+        const groups = [
+          { key: 'backend', number: '01', title: '后端开发', english: 'Backend', columns: 'sm:grid-cols-3' },
+          { key: 'data', number: '02', title: '数据与中间件', english: 'Data & Middleware', columns: 'sm:grid-cols-4' },
+          { key: 'ai', number: '03', title: 'AI 与大模型', english: 'AI & LLM', columns: 'sm:grid-cols-4' },
+          { key: 'engineering', number: '04', title: '工程与前端', english: 'Infra & Frontend', columns: 'sm:grid-cols-4' }
+        ];
+
+        const pillarMarkup = pillars.map((pillar, index) => `
+          <article class="group relative isolate min-h-[120px] overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-4 sm:p-5 transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400 hover:shadow-[0_12px_34px_rgba(16,185,129,0.10)] dark:border-emerald-500/25 dark:from-[#0b241b] dark:via-[#101713] dark:to-[#111916] dark:hover:border-emerald-400/55">
+            <div class="pointer-events-none absolute -right-8 -bottom-12 h-36 w-36 rounded-full bg-emerald-300/15 blur-3xl transition-all duration-300 group-hover:scale-125 dark:bg-emerald-400/15"></div>
+            <div class="relative flex items-center gap-3">
+              <span class="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-100/80 font-mono text-lg font-semibold text-emerald-700 dark:border-emerald-400/20 dark:bg-emerald-400/[0.08] dark:text-emerald-300">${pillar.icon}</span>
+              <span class="font-mono text-[10px] tracking-wider text-emerald-700 dark:text-emerald-300">${pillar.number} <span class="ml-1 text-neutral-500 dark:text-neutral-400">${pillar.label}</span></span>
+            </div>
+            <div class="relative mt-3">
+              <h4 class="text-base sm:text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">${pillar.title}</h4>
+              <p class="mt-1.5 text-xs sm:text-[13px] leading-relaxed text-neutral-600 dark:text-neutral-400">${pillar.desc}</p>
+            </div>
+            <span class="pointer-events-none absolute -bottom-5 right-3 font-mono text-7xl font-bold tracking-tighter text-emerald-900/[0.035] dark:text-white/[0.025]">0${index + 1}</span>
+          </article>
+        `).join('');
+
+        const groupMarkup = groups.map((group) => {
+          const items = PROFILE_DATA.skills.filter((skill) => skill.category === group.key);
+          const cards = items.map((skill) => `
+            <article class="group flex min-h-[76px] items-center gap-3 rounded-xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50 px-3 py-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-[0_8px_24px_rgba(16,185,129,0.08)] dark:border-neutral-800/90 dark:from-[#171817] dark:to-[#111212] dark:hover:border-emerald-500/35 dark:hover:bg-[#151a17] dark:hover:shadow-[0_8px_24px_rgba(16,185,129,0.06)]>
+              <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 font-mono text-[10px] font-semibold tracking-wide text-emerald-700 transition-colors group-hover:border-emerald-300 group-hover:bg-emerald-100 dark:border-emerald-400/15 dark:bg-emerald-400/[0.055] dark:text-emerald-300 dark:group-hover:border-emerald-400/35 dark:group-hover:bg-emerald-400/10">${escapeHtml(skill.code)}</span>
+              <span class="min-w-0">
+                <span class="block text-[13px] sm:text-sm font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">${escapeHtml(skill.name)}</span>
+                <span class="mt-1 block text-[10px] leading-snug text-neutral-600 dark:text-neutral-500">${escapeHtml(skill.desc)}</span>
+              </span>
+            </article>
+          `).join('');
+
+          return `
+            <div class="grid grid-cols-1 gap-3 border-b border-neutral-200 pb-4 last:border-b-0 last:pb-0 lg:grid-cols-12 lg:gap-4 dark:border-neutral-800/80">
+              <div class="flex items-center gap-3 lg:col-span-2 lg:block lg:pt-1">
+                <span class="font-mono text-2xl font-semibold tracking-tight text-emerald-400">${group.number}</span>
+                <span class="min-w-0">
+                  <span class="block text-sm font-semibold text-neutral-900 dark:text-neutral-100">${group.title}</span>
+                  <span class="mt-0.5 block text-[10px] text-neutral-500 dark:text-neutral-500">${group.english}</span>
+                </span>
+              </div>
+              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 ${group.columns} lg:col-span-10">
+                ${cards}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        skillsEl.innerHTML = `
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">${pillarMarkup}</div>
+          <div class="space-y-4 border-t border-neutral-200 pt-4 dark:border-neutral-800/80">${groupMarkup}</div>
+
+        `;
+      }
+
+            // 8. 右侧 05：教育时间线与荣誉卡片
+      const eduEl = document.getElementById('education-timeline');
+      if (eduEl) {
+        eduEl.innerHTML = education.map((e, idx) => `
+          <div class="relative">
+            <span class="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-canvas-light dark:border-canvas-dark ${idx === 0 ? 'bg-emerald-500' : 'bg-neutral-400 dark:bg-neutral-600'}"></span>
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div class="flex flex-wrap items-baseline gap-2.5">
+                <h3 class="text-base font-medium text-neutral-950 dark:text-neutral-100">${escapeHtml(e.school)}</h3>
+                <span class="text-sm text-neutral-500 dark:text-neutral-400">${escapeHtml(e.degree)}</span>
+              </div>
+              <span class="font-mono text-xs text-neutral-400 dark:text-neutral-500 tabular-nums">${escapeHtml(e.period)}</span>
+            </div>
+            <p class="mt-1.5 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">${escapeHtml(e.details)}</p>
+          </div>
+        `).join('');
+      }
+
+      const honorsEl = document.getElementById('honors-list');
+      if (honorsEl) {
+        honorsEl.innerHTML = honors.map((h) => `
+          <div class="rounded-lg border border-line-light dark:border-line-dark bg-surface-light dark:bg-surface-dark px-4 py-3">
+            <div class="text-sm font-medium text-neutral-900 dark:text-neutral-100">${escapeHtml(h.title)}</div>
+            <div class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">${escapeHtml(h.desc)}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+
+    // ============================================================================
+    // 项目架构拆解弹窗交互
+    // ============================================================================
+    function openProjectModal(projectId) {
+      const modal = document.getElementById('project-modal');
+      const content = document.getElementById('modal-content');
+      const proj = PROFILE_DATA.projects.find((p) => p.id === projectId);
+      if (!modal || !content || !proj) return;
+
+      content.innerHTML = `
+        <div class="pr-10 space-y-1.5">
+          <span class="font-mono text-xs text-neutral-500 dark:text-neutral-400">${escapeHtml(proj.roleBadge)}</span>
+          <h3 class="text-xl sm:text-2xl font-semibold text-neutral-950 dark:text-white">${escapeHtml(proj.title)}</h3>
+          <p class="text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">${escapeHtml(proj.summary)}</p>
+        </div>
+
+        <div class="blueprint-card rounded-lg border border-line-light dark:border-line-dark bg-canvas-light dark:bg-canvas-dark p-3 overflow-x-auto">
+          <div class="min-w-[500px]">
+            ${getProjectBlueprintSVG(proj.blueprintType)}
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          ${proj.techStack.map((t) => `
+            <span class="rounded border border-line-light dark:border-line-dark bg-canvas-light dark:bg-canvas-dark px-2.5 py-1 font-mono text-xs text-neutral-700 dark:text-neutral-300">${escapeHtml(t)}</span>
+          `).join('')}
+        </div>
+
+        <div class="space-y-3">
+          <h4 class="font-mono text-xs uppercase tracking-wider text-neutral-500">核心模块与工程拆解</h4>
+          <div class="grid grid-cols-1 gap-3">
+            ${proj.details.map((d, idx) => `
+              <div class="rounded-lg border border-line-light dark:border-line-dark bg-canvas-light/70 dark:bg-canvas-dark/70 p-4">
+                <div class="flex items-center gap-2 mb-1">
+                  <span class="font-mono text-xs text-neutral-400">0${idx + 1}</span>
+                  <h5 class="text-sm font-medium text-neutral-900 dark:text-neutral-100">${escapeHtml(d.title)}</h5>
+                </div>
+                <p class="text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">${escapeHtml(d.desc)}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-line-light dark:border-line-dark flex flex-wrap items-center justify-between gap-3">
+          <a href="${escapeHtml(PROFILE_DATA.basic.github)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 rounded-lg bg-neutral-900 dark:bg-neutral-100 px-4 py-2 text-xs font-medium text-white dark:text-neutral-950 hover:opacity-85 transition-opacity">
+            <span>访问 GitHub (@${escapeHtml(PROFILE_DATA.basic.githubHandle)})</span>
+            <span>↗</span>
+          </a>
+          <button type="button" onclick="closeProjectModal()" class="rounded-lg border border-line-light dark:border-line-dark px-4 py-2 text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:bg-subtle-light dark:hover:bg-subtle-dark transition-colors">关闭窗口</button>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeProjectModal() {
+      const modal = document.getElementById('project-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.body.style.overflow = '';
+    }
+
+    // ============================================================================
+    // 可交互终端命令引擎（初始仅显示 neofetch，邮箱高亮且可一键复制）
+    // ============================================================================
+    function runTerminalCommand(rawCmd) {
+      const output = document.getElementById('terminal-output');
+      if (!output) return;
+      const cmd = String(rawCmd || '').trim().toLowerCase();
+      if (!cmd) return;
+
+      if (cmd === 'clear') {
+        output.innerHTML = '';
+        return;
+      }
+
+      const { basic, research, projects } = PROFILE_DATA;
+      let responseHtml = '';
+
+      switch (cmd) {
+        case 'neofetch':
+        case 'whoami':
+          responseHtml = `
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start pt-0.5">
+              <pre class="sm:col-span-3 text-[10px] leading-[1.18] text-neutral-500 select-none"> ______  _
+|___  / | |
+   / /  | |
+  / /__ | |___
+ /_____||_____|</pre>
+              <div class="sm:col-span-9 space-y-2 text-[12px] sm:text-[13px] leading-[1.8]">
+                <div><span class="text-neutral-100 font-semibold">${escapeHtml(basic.githubHandle)}</span><span class="text-neutral-500">@</span><span class="text-neutral-300 font-semibold">njupt</span></div>
+                <div class="text-neutral-700">------------------------</div>
+                <div><span class="text-neutral-500">Name    </span> <span class="text-neutral-200">${escapeHtml(basic.name)} (南京邮电大学 · 硕士)</span></div>
+                <div><span class="text-neutral-500">Focus   </span> <span class="text-neutral-200">Java 后端开发 / Agent 开发 / LLM 推理调度</span></div>
+                <div><span class="text-neutral-500">Hobby   </span> <span class="text-neutral-200">计算机 · 乒乓球</span></div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <span class="text-neutral-500">Email   </span>
+                  <button type="button" onclick="copyText('${escapeHtml(basic.email)}', '邮箱')" title="点击复制邮箱" class="inline-flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 font-mono text-[11px] font-medium text-emerald-300 hover:bg-emerald-500/25 hover:border-emerald-400/60 transition-colors cursor-pointer">
+                    <span>${escapeHtml(basic.email)}</span>
+                    <span class="text-[10px] uppercase tracking-wider text-emerald-400/80">copy</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'research':
+          responseHtml = `
+            <div class="rounded border border-neutral-800 bg-neutral-900/70 p-3 space-y-1 text-[11px]">
+              <div class="text-neutral-100 font-semibold">${escapeHtml(research.title)}</div>
+              <div class="flex flex-wrap gap-3 pt-1">
+                <span class="text-emerald-400 font-medium">输出吞吐 +11.3%</span>
+                <span class="text-emerald-400 font-medium">P99 TPOT -49.5%</span>
+                <span class="text-neutral-500">(7B 单卡中高负载 vs 原生 vLLM)</span>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 'projects':
+          responseHtml = `
+            <div class="space-y-2 text-[11px]">
+              ${projects.map((p) => `
+                <div class="rounded border border-neutral-800 bg-neutral-900/70 p-2.5 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-neutral-100 font-medium">${escapeHtml(p.title)}</div>
+                    <div class="text-neutral-500 mt-0.5">${escapeHtml(p.techStack.join(' · '))}</div>
+                  </div>
+                  <button type="button" onclick="openProjectModal('${escapeHtml(p.id)}')" class="shrink-0 rounded border border-neutral-700 bg-neutral-800 px-2 py-1 text-[10px] text-neutral-200 hover:border-neutral-500 hover:text-white">查看架构</button>
+                </div>
+              `).join('')}
+            </div>
+          `;
+          break;
+
+        case 'skills':
+          responseHtml = `
+            <div class="space-y-1 text-[11px] text-neutral-400">
+              <div><span class="text-neutral-200">[后端核心]</span> Java 21 / 并发编程 / Spring Boot / Reactor Netty</div>
+              <div><span class="text-neutral-200">[数据中间件]</span> MySQL 行锁索引 / Redis 限流路由 / Kafka / MinIO</div>
+              <div><span class="text-neutral-200">[AI &amp; LLM]</span> vLLM 调度优化 / Spring AI / SSE / RAG &amp; Agent</div>
+              <div><span class="text-neutral-200">[工程前端]</span> Linux / Docker / Git / JUnit / Vue 3 &amp; TypeScript</div>
+            </div>
+          `;
+          break;
+
+        case 'contact':
+          responseHtml = `
+            <div class="space-y-1.5 text-[11px] text-neutral-300">
+              <div class="flex items-center gap-1.5">
+                <span class="text-neutral-500">Email :</span>
+                <button type="button" onclick="copyText('${escapeHtml(basic.email)}', '邮箱')" class="rounded border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300 hover:bg-emerald-500/25">${escapeHtml(basic.email)}</button>
+              </div>
+              <div><span class="text-neutral-500">Phone :</span> <button type="button" onclick="copyText('${escapeHtml(basic.phone)}', '手机号')" class="text-neutral-200 underline decoration-neutral-600 hover:text-white">${escapeHtml(basic.phone)}</button></div>
+              <div><span class="text-neutral-500">GitHub:</span> <a href="${escapeHtml(basic.github)}" target="_blank" rel="noopener noreferrer" class="text-neutral-200 underline decoration-neutral-600 hover:text-white">${escapeHtml(basic.github)}</a></div>
+            </div>
+          `;
+          break;
+
+        case 'help':
+          responseHtml = `
+            <div class="text-[11px] text-neutral-400 space-y-1">
+              <div><span class="text-neutral-200">neofetch</span> / <span class="text-neutral-200">whoami</span> — 展示个人名片与高亮邮箱</div>
+              <div><span class="text-neutral-200">research</span> — 查看 CARDS 论文基准数据</div>
+              <div><span class="text-neutral-200">projects</span> — 查看项目并唤起架构拆解弹窗</div>
+              <div><span class="text-neutral-200">skills</span> / <span class="text-neutral-200">contact</span> / <span class="text-neutral-200">clear</span></div>
+            </div>
+          `;
+          break;
+
+        default:
+          responseHtml = `<div class="text-[11px] text-rose-400">zsh: command not found: ${escapeHtml(cmd)} — 输入 <span class="text-neutral-200">help</span> 查看可用命令。</div>`;
+      }
+
+      const block = document.createElement('div');
+      block.className = 'space-y-1.5 animate-fade-in';
+      block.innerHTML = `
+        <div class="flex items-center gap-2 text-[11px]">
+          <span class="text-emerald-400/90">codebyzl@njupt:~$</span>
+          <span class="text-neutral-100">${escapeHtml(cmd)}</span>
+        </div>
+        <div class="pl-1">${responseHtml}</div>
+      `;
+      output.appendChild(block);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    // ============================================================================
+    // 明暗主题切换 + 进度条 + 左侧目录 Scroll-Spy + 弹窗与终端事件绑定
+    // ============================================================================
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      document.querySelectorAll('.icon-sun').forEach((el) => el.classList.toggle('hidden', !isDark));
+      document.querySelectorAll('.icon-moon').forEach((el) => el.classList.toggle('hidden', isDark));
+    }
+
+    function setTheme(isDark) {
+      applyTheme(isDark);
+      try {
+        localStorage.setItem('codebyzl_theme', isDark ? 'dark' : 'light');
+      } catch (_) {}
+      showToast(isDark ? '已切换为深色模式' : '已切换为浅色模式');
+    }
+
+    function toggleTheme() {
+      const next = !document.documentElement.classList.contains('dark');
+      applyTheme(next);
+      try {
+        localStorage.setItem('codebyzl_theme', next ? 'dark' : 'light');
+      } catch (_) {}
+      showToast(next ? '已切换为深色模式' : '已切换为浅色模式');
+    }
+
+    function initUiChrome() {
+      let dark = true;
+      try {
+        const saved = localStorage.getItem('codebyzl_theme');
+        if (saved === 'light') dark = false;
+        else if (saved === 'dark') dark = true;
+      } catch (_) {}
+      applyTheme(dark);
+
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.addEventListener('click', toggleTheme);
+      });
+      document.querySelectorAll('[data-theme-set]').forEach((btn) => {
+        btn.addEventListener('click', () => setTheme(btn.dataset.themeSet === 'dark'));
+      });
+
+      // 顶部阅读进度条 & 左侧目录滚动高亮
+      const progressEl = document.getElementById('scroll-progress');
+      const navLinks = Array.from(document.querySelectorAll('#desktop-nav a[data-section]'));
+      const sectionIds = navLinks.map((a) => a.dataset.section);
+
+      function setActiveNav(activeId) {
+        navLinks.forEach((link) => {
+          const isActive = link.dataset.section === activeId;
+          link.classList.toggle('active', isActive);
+          link.classList.toggle('text-neutral-950', isActive);
+          link.classList.toggle('dark:text-neutral-100', isActive);
+          link.classList.toggle('text-neutral-500', !isActive);
+          link.classList.toggle('dark:text-neutral-400', !isActive);
+          const bar = link.querySelector('.nav-indicator');
+          if (bar) {
+            bar.classList.toggle('bg-neutral-900', isActive);
+            bar.classList.toggle('dark:bg-neutral-100', isActive);
+            bar.classList.toggle('bg-neutral-300', !isActive);
+            bar.classList.toggle('dark:bg-neutral-700', !isActive);
+          }
+        });
+      }
+
+      const updateOnScroll = () => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop;
+        const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        if (progressEl) {
+          const pct = docHeight > 0 ? Math.min(100, Math.max(0, (scrollTop / docHeight) * 100)) : 0;
+          progressEl.style.width = `${pct.toFixed(1)}%`;
+        }
+
+        let currentId = sectionIds[0] || 'overview';
+        if (docHeight > 0 && scrollTop >= docHeight - 60) {
+          currentId = sectionIds[sectionIds.length - 1];
+        } else {
+          for (const id of sectionIds) {
+            const el = document.getElementById(id);
+            if (el && el.getBoundingClientRect().top <= 160) {
+              currentId = id;
+            }
+          }
+        }
+        setActiveNav(currentId);
+      };
+
+      window.addEventListener('scroll', updateOnScroll, { passive: true });
+      updateOnScroll();
+
+      // 项目弹窗关闭绑定
+      const modal = document.getElementById('project-modal');
+      const closeBtn = document.getElementById('modal-close-btn');
+      if (closeBtn) closeBtn.addEventListener('click', closeProjectModal);
+      if (modal) {
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeProjectModal();
+        });
+      }
+
+      // 终端输入绑定
+      const terminalForm = document.getElementById('terminal-form');
+      const terminalInput = document.getElementById('terminal-input');
+      if (terminalForm && terminalInput) {
+        terminalForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cmd = terminalInput.value.trim();
+          terminalInput.value = '';
+          if (cmd) runTerminalCommand(cmd);
+        });
+      }
+    }
+
+    // ============================================================================
+    // ⌘K 快捷命令面板
+    // ============================================================================
+    const CMD_ACTIONS = [
+      { group: '导航', label: '概览与终端', keywords: 'overview terminal neofetch 概览 终端', run: () => scrollToSection('overview') },
+      { group: '导航', label: '核心项目（NexusChat / NexusAgent）', keywords: 'projects nexuschat nexusagent 项目', run: () => scrollToSection('projects') },
+      { group: '架构', label: '打开 NexusChat 架构拆解', keywords: 'nexuschat netty outbox kafka 架构', run: () => openProjectModal('nexus-chat') },
+      { group: '架构', label: '打开 NexusAgent 架构拆解', keywords: 'nexusagent rag sse agent 架构', run: () => openProjectModal('nexus-agent') },
+      { group: '导航', label: '科研成果（CARDS 论文）', keywords: 'research cards vllm llm 论文', run: () => scrollToSection('research') },
+      { group: '导航', label: 'GitHub 贡献日历与技术栈', keywords: 'github activity stack skills 技术栈', run: () => scrollToSection('activity') },
+      { group: '导航', label: '教育与荣誉', keywords: 'education honors 教育 荣誉 南邮', run: () => scrollToSection('background') },
+      { group: '导航', label: '联系与留言', keywords: 'contact message email 联系 留言', run: () => scrollToSection('contact') },
+      { group: '操作', label: '复制邮箱（1678922466@qq.com）', keywords: 'copy email qq 复制 邮箱', run: () => copyText(PROFILE_DATA.basic.email, '邮箱') },
+      { group: '操作', label: '复制手机号（18202161631）', keywords: 'copy phone tel 复制 电话 手机', run: () => copyText(PROFILE_DATA.basic.phone, '手机号') },
+      { group: '操作', label: '打开 GitHub 主页（@codebyzl）', keywords: 'github codebyzl 开源', run: () => window.open(PROFILE_DATA.basic.github, '_blank', 'noopener,noreferrer') },
+      { group: '操作', label: '切换深色 / 浅色主题', keywords: 'theme dark light 主题 切换', run: () => toggleTheme() }
+    ];
+
+    let cmdSelectedIndex = 0;
+    let cmdFiltered = CMD_ACTIONS.slice();
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function openCmdPalette() {
+      const modal = document.getElementById('cmd-palette');
+      const input = document.getElementById('cmd-input');
+      if (!modal || !input) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.value = '';
+      cmdSelectedIndex = 0;
+      renderCmdList('');
+      setTimeout(() => input.focus(), 20);
+    }
+
+    function closeCmdPalette() {
+      const modal = document.getElementById('cmd-palette');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderCmdList(query) {
+      const listEl = document.getElementById('cmd-list');
+      if (!listEl) return;
+      const q = (query || '').trim().toLowerCase();
+      cmdFiltered = q
+        ? CMD_ACTIONS.filter((a) => `${a.label} ${a.keywords} ${a.group}`.toLowerCase().includes(q))
+        : CMD_ACTIONS.slice();
+
+      if (cmdSelectedIndex >= cmdFiltered.length) cmdSelectedIndex = 0;
+
+      if (!cmdFiltered.length) {
+        listEl.innerHTML = `<div class="px-3 py-6 text-center text-xs text-neutral-400">没有匹配的命令</div>`;
+        return;
+      }
+
+      listEl.innerHTML = cmdFiltered.map((item, idx) => `
+        <button type="button" data-cmd-idx="${idx}" class="w-full flex items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${idx === cmdSelectedIndex ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-950' : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800/80'}">
+          <span>${escapeHtml(item.label)}</span>
+          <span class="font-mono text-[10px] ${idx === cmdSelectedIndex ? 'opacity-75' : 'text-neutral-400 dark:text-neutral-500'}">${escapeHtml(item.group)}</span>
+        </button>
+      `).join('');
+
+      listEl.querySelectorAll('[data-cmd-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = cmdFiltered[Number(btn.dataset.cmdIdx)];
+          closeCmdPalette();
+          if (item) item.run();
+        });
+      });
+    }
+
+    function initCmdPalette() {
+      const modal = document.getElementById('cmd-palette');
+      const input = document.getElementById('cmd-input');
+      if (!modal || !input) return;
+
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeCmdPalette();
+      });
+
+      input.addEventListener('input', () => {
+        cmdSelectedIndex = 0;
+        renderCmdList(input.value);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (cmdFiltered.length) {
+            cmdSelectedIndex = (cmdSelectedIndex + 1) % cmdFiltered.length;
+            renderCmdList(input.value);
+          }
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cmdFiltered.length) {
+            cmdSelectedIndex = (cmdSelectedIndex - 1 + cmdFiltered.length) % cmdFiltered.length;
+            renderCmdList(input.value);
+          }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          const item = cmdFiltered[cmdSelectedIndex];
+          closeCmdPalette();
+          if (item) item.run();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          if (modal.classList.contains('hidden')) openCmdPalette();
+          else closeCmdPalette();
+        } else if (e.key === 'Escape') {
+          if (!modal.classList.contains('hidden')) closeCmdPalette();
+          closeProjectModal();
+        }
+      });
+    }
+
+    // ============================================================================
+    // GitHub 真实贡献日历（严格星期与月份对齐，适配双栏右侧宽度）
+    // ============================================================================
+    function initContributionGraph() {
+      const username = PROFILE_DATA.basic.githubHandle || 'codebyzl';
+      const gridEl = document.getElementById('contribution-grid');
+      const monthsEl = document.getElementById('contribution-months');
+      const weekdaysEl = document.getElementById('contribution-weekdays');
+      const totalLabel = document.getElementById('total-commits-label');
+      const hoverInfo = document.getElementById('heatmap-hover-info');
+      const tooltip = document.getElementById('heatmap-tooltip');
+      const rangeBtns = document.querySelectorAll('.heatmap-range-btn');
+
+      let activeRange = '2026';
+
+      const levelColors = [
+        'bg-neutral-200/80 dark:bg-[#1e1e1c]',
+        'bg-[#9be9a8] dark:bg-[#0e4429]',
+        'bg-[#40c463] dark:bg-[#006d32]',
+        'bg-[#30a14e] dark:bg-[#26a641]',
+        'bg-[#216e39] dark:bg-[#39d353]'
+      ];
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      function renderCalendar(days, totalCount, rangeKey) {
+        if (!gridEl) return;
+        if (!days || !days.length) {
+          renderFallbackChart(rangeKey);
+          return;
+        }
+
+        const firstDate = new Date(`${days[0].date}T00:00:00`);
+        const leadingEmpty = isNaN(firstDate.getTime()) ? 0 : firstDate.getDay();
+        const padded = Array.from({ length: leadingEmpty }, () => null).concat(days);
+        const totalWeeks = Math.ceil(padded.length / 7);
+
+        if (monthsEl) {
+          monthsEl.classList.remove('hidden');
+          monthsEl.style.display = 'grid';
+          monthsEl.style.gridTemplateColumns = `repeat(${totalWeeks}, 9px)`;
+          monthsEl.style.gap = '3px';
+          monthsEl.innerHTML = '';
+
+          let lastMonth = -1;
+          let lastCol = -4;
+          for (let w = 0; w < totalWeeks; w++) {
+            const span = document.createElement('span');
+            span.className = 'overflow-visible whitespace-nowrap';
+            const firstDay = padded.slice(w * 7, w * 7 + 7).find(Boolean);
+            if (firstDay) {
+              const dt = new Date(`${firstDay.date}T00:00:00`);
+              const m = dt.getMonth();
+              if (m !== lastMonth && w - lastCol >= 3) {
+                span.textContent = monthNames[m];
+                lastMonth = m;
+                lastCol = w;
+              } else if (m !== lastMonth) {
+                lastMonth = m;
+              }
+            }
+            monthsEl.appendChild(span);
+          }
+        }
+
+        if (weekdaysEl) {
+          weekdaysEl.classList.remove('hidden');
+          weekdaysEl.classList.add('grid');
+        }
+
+        gridEl.innerHTML = '';
+        padded.forEach((day) => {
+          const cell = document.createElement('div');
+          if (!day) {
+            cell.className = 'h-[9px] w-[9px] rounded-[2px] bg-transparent';
+            gridEl.appendChild(cell);
+            return;
+          }
+          const lvl = Math.min(4, Math.max(0, Number(day.level) || 0));
+          cell.className = `h-[9px] w-[9px] rounded-[2px] cursor-pointer ${levelColors[lvl]}`;
+          const tip = `${day.date} · ${day.count} contributions`;
+
+          cell.addEventListener('mouseenter', (e) => {
+            if (hoverInfo) hoverInfo.textContent = tip;
+            if (tooltip) {
+              tooltip.textContent = tip;
+              tooltip.classList.remove('hidden');
+              tooltip.style.left = `${e.clientX}px`;
+              tooltip.style.top = `${e.clientY - 10}px`;
+            }
+          });
+          cell.addEventListener('mousemove', (e) => {
+            if (tooltip && !tooltip.classList.contains('hidden')) {
+              tooltip.style.left = `${e.clientX}px`;
+              tooltip.style.top = `${e.clientY - 10}px`;
+            }
+          });
+          cell.addEventListener('mouseleave', () => {
+            if (tooltip) tooltip.classList.add('hidden');
+          });
+          gridEl.appendChild(cell);
+        });
+
+        if (totalLabel) {
+          const prefix = rangeKey === 'last' ? '近一年' : `${rangeKey} 年`;
+          totalLabel.textContent = `${prefix} ${totalCount} 次提交`;
+        }
+      }
+
+      function renderFallbackChart(rangeKey) {
+        if (!gridEl) return;
+        if (monthsEl) monthsEl.classList.add('hidden');
+        if (weekdaysEl) {
+          weekdaysEl.classList.add('hidden');
+          weekdaysEl.classList.remove('grid');
+        }
+        gridEl.innerHTML = `
+          <div class="row-span-7 py-2">
+            <img src="https://ghchart.rshah.org/26a641/${encodeURIComponent(username)}" alt="@${escapeHtml(username)} GitHub 提交图" class="max-w-full h-auto opacity-90" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+            <p class="hidden font-mono text-xs text-neutral-500">暂无法直连接口，请访问 <a href="${escapeHtml(PROFILE_DATA.basic.github)}" target="_blank" rel="noopener noreferrer" class="inline-link">github.com/${escapeHtml(username)} ↗</a></p>
+          </div>
+        `;
+        if (totalLabel) totalLabel.textContent = rangeKey === 'last' ? '近一年动态' : `${rangeKey} 年动态`;
+      }
+
+      async function loadContributions(rangeKey) {
+        activeRange = rangeKey;
+        rangeBtns.forEach((btn) => {
+          const active = btn.dataset.range === rangeKey;
+          btn.className = active
+            ? 'heatmap-range-btn rounded px-2 py-0.5 text-[11px] bg-surface-light dark:bg-surface-dark text-neutral-900 dark:text-neutral-100 shadow-sm transition-colors'
+            : 'heatmap-range-btn rounded px-2 py-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors';
+        });
+
+        if (totalLabel) totalLabel.textContent = '同步中…';
+
+        try {
+          const queryYear = rangeKey === 'last' ? 'last' : rangeKey;
+          const res = await fetch(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=${encodeURIComponent(queryYear)}`);
+          if (!res.ok) throw new Error('Primary API error');
+          const data = await res.json();
+          if (Array.isArray(data.contributions) && data.contributions.length > 0) {
+            const total = data.total && typeof data.total[queryYear] === 'number'
+              ? data.total[queryYear]
+              : data.contributions.reduce((acc, d) => acc + (Number(d.count) || 0), 0);
+            renderCalendar(data.contributions, total, rangeKey);
+            return;
+          }
+        } catch (_) {}
+
+        try {
+          const res = await fetch(`https://github-contributions-api.deno.dev/${encodeURIComponent(username)}.json`);
+          if (!res.ok) throw new Error('Backup API error');
+          const data = await res.json();
+          const flat = Array.isArray(data.contributions) ? data.contributions.flat() : [];
+          if (flat.length > 0) {
+            const levelMap = { NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4 };
+            let filtered = flat.map((d) => ({
+              date: d.date,
+              count: Number(d.contributionCount) || 0,
+              level: levelMap[d.contributionLevel] ?? 0
+            }));
+            if (rangeKey !== 'last') {
+              const byYear = filtered.filter((d) => String(d.date).startsWith(`${rangeKey}-`));
+              if (byYear.length > 0) filtered = byYear;
+            }
+            const total = filtered.reduce((acc, d) => acc + d.count, 0);
+            renderCalendar(filtered, total, rangeKey);
+            return;
+          }
+        } catch (_) {}
+
+        renderFallbackChart(rangeKey);
+      }
+
+      rangeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => loadContributions(btn.dataset.range));
+      });
+
+      loadContributions(activeRange);
+    }
+
+    // ============================================================================
+    // 无后端留言表单（Web3Forms FormData + 隐藏表单兜底 + mailto 降级）
+    // ============================================================================
+    function initContactForm() {
+      const form = document.getElementById('contact-form');
+      const submitBtn = document.getElementById('contact-submit-btn');
+      const submitText = document.getElementById('contact-submit-text');
+      const submitSpinner = document.getElementById('contact-submit-spinner');
+      const statusBox = document.getElementById('contact-form-status');
+      if (!form) return;
+
+      function setLoading(loading) {
+        if (submitBtn) submitBtn.disabled = loading;
+        if (submitText) submitText.textContent = loading ? '发送中…' : '发送留言';
+        if (submitSpinner) submitSpinner.classList.toggle('hidden', !loading);
+      }
+
+      function showStatus(type, html) {
+        if (!statusBox) return;
+        const map = {
+          success: 'border-emerald-300/60 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300',
+          warn: 'border-amber-300/60 dark:border-amber-700/60 bg-amber-50/60 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300',
+          error: 'border-rose-300/60 dark:border-rose-800/60 bg-rose-50/60 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300'
+        };
+        statusBox.className = `rounded-lg border px-3.5 py-2.5 text-xs leading-relaxed ${map[type] || map.warn}`;
+        statusBox.innerHTML = html;
+        statusBox.classList.remove('hidden');
+      }
+
+      function buildMailto(name, email, message) {
+        const subject = encodeURIComponent(`来自个人简介的新留言 - ${name}`);
+        const body = encodeURIComponent(`称呼：${name}\n邮箱：${email}\n\n${message}`);
+        return `mailto:${PROFILE_DATA.basic.email}?subject=${subject}&body=${body}`;
+      }
+
+      function submitViaHiddenForm(fields) {
+        return new Promise((resolve) => {
+          const frameName = 'web3forms-silent-frame';
+          let iframe = document.querySelector(`iframe[name="${frameName}"]`);
+          if (!iframe) {
+            iframe = document.createElement('iframe');
+            iframe.name = frameName;
+            iframe.style.display = 'none';
+            document.body.appendChild(iframe);
+          }
+          const tempForm = document.createElement('form');
+          tempForm.action = 'https://api.web3forms.com/submit';
+          tempForm.method = 'POST';
+          tempForm.target = frameName;
+          tempForm.style.display = 'none';
+          Object.entries(fields).forEach(([k, v]) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = k;
+            input.value = String(v ?? '');
+            tempForm.appendChild(input);
+          });
+          document.body.appendChild(tempForm);
+          tempForm.submit();
+          setTimeout(() => {
+            tempForm.remove();
+            resolve();
+          }, 900);
+        });
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const botcheck = document.getElementById('contact-botcheck');
+        if (botcheck && botcheck.checked) return;
+
+        const name = document.getElementById('contact-name').value.trim();
+        const email = document.getElementById('contact-email').value.trim();
+        const message = document.getElementById('contact-message').value.trim();
+        if (!name || !email || !message) return;
+
+        const cfg = PROFILE_DATA.contactForm || {};
+        const web3Key = (cfg.web3formsAccessKey || '').trim();
+        const formspreeUrl = (cfg.formspreeEndpoint || '').trim();
+        const mailtoHref = buildMailto(name, email, message);
+
+        if (!web3Key && !formspreeUrl) {
+          showStatus('warn', `表单 Key 未配置，可 <a href="${mailtoHref}" class="inline-link font-medium">点此调用本地邮箱发送 ↗</a>`);
+          return;
+        }
+
+        setLoading(true);
+        if (statusBox) statusBox.classList.add('hidden');
+
+        try {
+          if (web3Key) {
+            const payload = {
+              access_key: web3Key,
+              subject: `[个人主页留言] 来自 ${name}`,
+              from_name: `${PROFILE_DATA.basic.name} 个人主页`,
+              name,
+              email,
+              replyto: email,
+              message
+            };
+            const fd = new FormData();
+            Object.entries(payload).forEach(([k, v]) => fd.append(k, v));
+            try {
+              const res = await fetch('https://api.web3forms.com/submit', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: fd
+              });
+              const data = await res.json();
+              if (!res.ok || !data.success) throw new Error(data.message || '提交失败');
+            } catch (fetchErr) {
+              if (fetchErr instanceof TypeError) {
+                await submitViaHiddenForm(payload);
+              } else {
+                throw fetchErr;
+              }
+            }
+          } else {
+            const res = await fetch(formspreeUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ name, email, message })
+            });
+            if (!res.ok) throw new Error('提交失败');
+          }
+
+          showToast('留言已发送');
+          showStatus('success', `已收到来自 ${escapeHtml(name)} 的留言，我会尽快通过邮件回复。`);
+          form.reset();
+        } catch (err) {
+          showStatus('error', `发送暂时失败（${escapeHtml(err.message || '网络异常')}），你可以 <a href="${mailtoHref}" class="inline-link font-medium">改用本地邮箱直接发送 ↗</a>`);
+        } finally {
+          setLoading(false);
+        }
+      });
+    }
+
+    // 页面统一初始化
+    function initPage() {
+      initUiChrome();
+      renderPageFromData();
+      initCmdPalette();
+      initContributionGraph();
+      initContactForm();
+      runTerminalCommand('neofetch');
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', initPage);
+    } else {
+      initPage();
+    }
+  </script>
+</body>
+</html>
